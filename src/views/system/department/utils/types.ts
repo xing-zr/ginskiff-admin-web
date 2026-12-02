@@ -1,0 +1,15 @@
+interface FormItemProps {
+  id?: number;
+  higherDeptOptions: Record<string, unknown>[];
+  parentId?: number;
+  name: string;
+  sort: number;
+  status: number;
+  remark: string;
+}
+
+interface FormProps {
+  formInline: FormItemProps;
+}
+
+export type { FormItemProps, FormProps };

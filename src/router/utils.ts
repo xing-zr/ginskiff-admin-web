@@ -3,10 +3,11 @@ import {
   type RouteRecordRaw,
   type RouteComponent,
   createWebHistory,
-  createWebHashHistory
+  createWebHashHistory,
+  RouterView
 } from "vue-router";
 import { router } from "./index";
-import { isProxy, toRaw } from "vue";
+import { h, isProxy, toRaw } from "vue";
 import { useTimeoutFn } from "@vueuse/core";
 import {
   isString,
@@ -23,6 +24,9 @@ import { type menuType, routerArrays } from "@/layout/types";
 import { useMultiTagsStoreHook } from "@/store/modules/multiTags";
 import { usePermissionStoreHook } from "@/store/modules/permission";
 const IFrame = () => import("@/layout/frame.vue");
+const NotFound = () => import("@/views/error/404.vue");
+/** 目录菜单只负责嵌套出口，真正页面由子路由渲染 */
+const ParentView = { name: "ParentView", render: () => h(RouterView) };
 // https://cn.vitejs.dev/guide/features.html#glob-import
 const modulesRoutes = import.meta.glob("/src/views/**/*.{vue,tsx}");
 
@@ -161,19 +165,21 @@ function handleAsyncRoutes(routeList) {
   } else {
     formatFlatteningRoutes(addAsyncRoutes(routeList)).map(
       (v: RouteRecordRaw) => {
+        // 菜单树保留 children；注册到布局下的路由必须是叶子，否则目录组件会挡住子页面
+        const route = { ...v, children: undefined };
         // 防止重复添加路由
         if (
           router.options.routes[0].children.findIndex(
-            value => value.path === v.path
+            value => value.path === route.path
           ) !== -1
         ) {
           return;
         } else {
           // 切记将路由push到routes后还需要使用addRoute，这样路由才能正常跳转
-          router.options.routes[0].children.push(v);
+          router.options.routes[0].children.push(route);
           // 最终路由进行升序
           ascending(router.options.routes[0].children);
-          if (!router.hasRoute(v?.name)) router.addRoute(v);
+          if (!router.hasRoute(route?.name)) router.addRoute(route);
           const flattenRouters: any = router
             .getRoutes()
             .find(n => n.path === "/");
@@ -323,14 +329,19 @@ function addAsyncRoutes(arrRoutes: Array<RouteRecordRaw>) {
     // 父级的name属性取值：如果子级存在且父级的name属性不存在，默认取第一个子级的name；如果子级存在且父级的name属性存在，取存在的name属性，会覆盖默认值（注意：测试中发现父级的name不能和子级name重复，如果重复会造成重定向无效（跳转404），所以这里给父级的name起名的时候后面会自动加上`Parent`，避免重复）
     if (v?.children && v.children.length && !v.name)
       v.name = (v.children[0].name as string) + "Parent";
-    if (v.meta?.frameSrc) {
+    if (v?.children && v.children.length) {
+      // 目录的 path（如 /system）会误匹配到该目录下按字母排序的第一个页面
+      v.component = ParentView;
+    } else if (v.meta?.frameSrc) {
       v.component = IFrame;
     } else {
       // 对后端传component组件路径和不传做兼容（如果后端传component组件路径，那么path可以随便写，如果不传，component组件路径会跟path保持一致）
       const index = v?.component
         ? modulesRoutesKeys.findIndex(ev => ev.includes(v.component as any))
         : modulesRoutesKeys.findIndex(ev => ev.includes(v.path));
-      v.component = modulesRoutes[modulesRoutesKeys[index]];
+      // 菜单已注册但页面文件不存在时，路由仍会命中，内容区会是空白
+      v.component =
+        index === -1 ? NotFound : modulesRoutes[modulesRoutesKeys[index]];
     }
     if (v?.children && v.children.length) {
       addAsyncRoutes(v.children);

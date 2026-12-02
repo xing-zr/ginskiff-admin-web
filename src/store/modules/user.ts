@@ -7,14 +7,23 @@ import {
   routerArrays,
   storageLocal
 } from "../utils";
-import {
-  type UserResult,
-  type RefreshTokenResult,
-  getLogin,
-  refreshTokenApi
-} from "@/api/user";
+import { type LoginResult, getLogin, refreshTokenApi } from "@/api/user";
 import { useMultiTagsStoreHook } from "./multiTags";
 import { type DataInfo, setToken, removeToken, userKey } from "@/utils/auth";
+
+function applyLogin(res: LoginResult) {
+  const data = res.data;
+  setToken({
+    accessToken: data.token,
+    refreshToken: data.refreshToken,
+    expires: new Date(Date.now() + 72 * 60 * 60 * 1000),
+    avatar: data.user?.avatar ?? "",
+    username: data.user?.username ?? "",
+    nickname: data.user?.nickname ?? "",
+    roles: data.superAdmin ? ["admin"] : ["common"],
+    permissions: data.permissions ?? []
+  });
+}
 
 export const useUserStore = defineStore("pure-user", {
   state: (): userType => ({
@@ -65,11 +74,11 @@ export const useUserStore = defineStore("pure-user", {
     },
     /** 登入 */
     async loginByUsername(data) {
-      return new Promise<UserResult>((resolve, reject) => {
+      return new Promise<LoginResult>((resolve, reject) => {
         getLogin(data)
-          .then(data => {
-            if (data?.success) setToken(data.data);
-            resolve(data);
+          .then(res => {
+            if (res?.code === 0) applyLogin(res);
+            resolve(res);
           })
           .catch(error => {
             reject(error);
@@ -88,13 +97,11 @@ export const useUserStore = defineStore("pure-user", {
     },
     /** 刷新`token` */
     async handRefreshToken(data) {
-      return new Promise<RefreshTokenResult>((resolve, reject) => {
+      return new Promise<LoginResult>((resolve, reject) => {
         refreshTokenApi(data)
-          .then(data => {
-            if (data) {
-              setToken(data.data);
-              resolve(data);
-            }
+          .then(res => {
+            if (res?.code === 0) applyLogin(res);
+            resolve(res);
           })
           .catch(error => {
             reject(error);

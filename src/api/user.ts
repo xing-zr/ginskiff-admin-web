@@ -34,12 +34,38 @@ export type RefreshTokenResult = {
   };
 };
 
+export type LoginResult = {
+  code: number;
+  message: string;
+  data: {
+    token: string;
+    refreshToken: string;
+    user: {
+      id: number;
+      avatar: string;
+      username: string;
+      nickname: string;
+      status: number;
+    };
+    permissions: Array<string>;
+    superAdmin: boolean;
+  };
+};
+
 /** 登录 */
 export const getLogin = (data?: object) => {
-  return http.request<UserResult>("post", "/login", { data });
+  return http.request<LoginResult>("post", "/api/auth/login", { data });
+};
+
+/** 图形验证码 */
+export const getCaptcha = () => {
+  return http.request<{
+    code: number;
+    data: { captchaId: string; imageBase64: string };
+  }>("get", "/api/auth/captcha");
 };
 
 /** 刷新`token` */
 export const refreshTokenApi = (data?: object) => {
-  return http.request<RefreshTokenResult>("post", "/refresh-token", { data });
+  return http.request<LoginResult>("post", "/api/auth/refresh", { data });
 };

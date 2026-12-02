@@ -9,6 +9,7 @@ import { useNav } from "@/layout/hooks/useNav";
 import { useEventListener } from "@vueuse/core";
 import type { FormInstance } from "element-plus";
 import { useLayout } from "@/layout/hooks/useLayout";
+import { getCaptcha } from "@/api/user";
 import { useUserStoreHook } from "@/store/modules/user";
 import { initRouter, getTopMenu } from "@/router/utils";
 import { bg, avatar, illustration } from "./utils/static";
@@ -36,10 +37,22 @@ const { dataTheme, overallStyle, dataThemeChange } = useDataThemeChange();
 dataThemeChange(overallStyle.value);
 const { title } = useNav();
 
+const captchaImage = ref("");
 const ruleForm = reactive({
   username: "",
-  password: ""
+  password: "",
+  captchaId: "",
+  captchaCode: ""
 });
+
+async function loadCaptcha() {
+  const res = await getCaptcha();
+  ruleForm.captchaId = res.data.captchaId;
+  ruleForm.captchaCode = "";
+  captchaImage.value = res.data.imageBase64;
+}
+
+loadCaptcha();
 
 const onLogin = async (formEl: FormInstance | undefined) => {
   if (!formEl) return;
@@ -49,10 +62,12 @@ const onLogin = async (formEl: FormInstance | undefined) => {
       useUserStoreHook()
         .loginByUsername({
           username: ruleForm.username,
-          password: ruleForm.password
+          password: ruleForm.password,
+          captchaId: ruleForm.captchaId,
+          captchaCode: ruleForm.captchaCode
         })
         .then(res => {
-          if (res.success) {
+          if (res.code === 0) {
             // 获取后端路由
             return initRouter().then(() => {
               disabled.value = true;
@@ -64,8 +79,13 @@ const onLogin = async (formEl: FormInstance | undefined) => {
                 .finally(() => (disabled.value = false));
             });
           } else {
-            message("登录失败", { type: "error" });
+            message(res.message || "登录失败", { type: "error" });
+            loadCaptcha();
           }
+        })
+        .catch(error => {
+          message(error?.message || "登录失败", { type: "error" });
+          loadCaptcha();
         })
         .finally(() => (loading.value = false));
     }
@@ -147,6 +167,34 @@ useEventListener(document, "keydown", ({ code }) => {
                   placeholder="密码"
                   :prefix-icon="useRenderIcon(Lock)"
                 />
+              </el-form-item>
+            </Motion>
+
+            <Motion :delay="200">
+              <el-form-item
+                :rules="[
+                  {
+                    required: true,
+                    message: '请输入验证码',
+                    trigger: 'blur'
+                  }
+                ]"
+                prop="captchaCode"
+              >
+                <div class="flex w-full gap-2">
+                  <el-input
+                    v-model="ruleForm.captchaCode"
+                    clearable
+                    placeholder="验证码"
+                  />
+                  <img
+                    v-if="captchaImage"
+                    class="h-[40px] cursor-pointer rounded border border-[var(--el-border-color)]"
+                    :src="captchaImage"
+                    alt="验证码"
+                    @click="loadCaptcha"
+                  />
+                </div>
               </el-form-item>
             </Motion>
 
