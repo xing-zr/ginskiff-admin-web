@@ -1,6 +1,12 @@
 import { fetchLoginLogs } from "@/api/admin";
 import { usePublicHooks } from "../../hooks";
-import { createPagination, formatTime, notifyError } from "../../hooks";
+import {
+  bindMobilePagination,
+  createPagination,
+  formatTime,
+  notifyError,
+  useMobileColumns
+} from "../../hooks";
 import { reactive, ref, onMounted } from "vue";
 
 export function useLoginLog() {
@@ -11,10 +17,9 @@ export function useLoginLog() {
   const loading = ref(true);
   const { tagStyle } = usePublicHooks();
   const pagination = createPagination();
-
-  const columns: TableColumnList = [
+  const { isMobile, columns } = useMobileColumns([
     { label: "用户名", prop: "username", minWidth: 120 },
-    { label: "IP", prop: "ip", minWidth: 140 },
+    { label: "IP", prop: "ip", minWidth: 140, hideOnMobile: true },
     {
       label: "结果",
       prop: "status",
@@ -25,14 +30,15 @@ export function useLoginLog() {
         </el-tag>
       )
     },
-    { label: "说明", prop: "msg", minWidth: 180 },
+    { label: "说明", prop: "msg", minWidth: 180, hideOnMobile: true },
     {
       label: "时间",
       prop: "createdAt",
       minWidth: 160,
       formatter: ({ createdAt }) => formatTime(createdAt)
     }
-  ];
+  ]);
+  bindMobilePagination(pagination, isMobile);
 
   async function load() {
     loading.value = true;
@@ -76,6 +82,7 @@ export function useLoginLog() {
 
   return {
     form,
+    isMobile,
     loading,
     load,
     columns,

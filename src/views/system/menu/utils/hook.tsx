@@ -2,7 +2,13 @@ import editForm from "../form.vue";
 import { message } from "@/utils/message";
 import { createMenu, deleteMenu, menusTree, updateMenu } from "@/api/admin";
 import type { FormItemProps } from "./types";
-import { filterTree, notifyError, omitTreeNode, openEditor } from "../../hooks";
+import {
+  filterTree,
+  notifyError,
+  omitTreeNode,
+  openEditor,
+  useMobileColumns
+} from "../../hooks";
 import { reactive, ref, onMounted } from "vue";
 
 const menuTypeText = { 1: "目录", 2: "菜单", 3: "按钮" };
@@ -29,7 +35,7 @@ export function useMenu() {
   const treeData = ref([]);
   const loading = ref(true);
 
-  const columns: TableColumnList = [
+  const { isMobile, columns } = useMobileColumns([
     { label: "菜单名称", prop: "name", align: "left", minWidth: 160 },
     {
       label: "类型",
@@ -38,17 +44,18 @@ export function useMenu() {
       formatter: ({ menuType }) => menuTypeText[menuType] || ""
     },
     { label: "路由路径", prop: "path", minWidth: 160 },
-    { label: "组件路径", prop: "component", minWidth: 180 },
-    { label: "权限标识", prop: "perms", minWidth: 160 },
-    { label: "排序", prop: "sort", minWidth: 70 },
+    { label: "组件路径", prop: "component", minWidth: 180, hideOnMobile: true },
+    { label: "权限标识", prop: "perms", minWidth: 160, hideOnMobile: true },
+    { label: "排序", prop: "sort", minWidth: 70, hideOnMobile: true },
     {
       label: "显示",
       prop: "hidden",
       minWidth: 80,
+      hideOnMobile: true,
       formatter: ({ hidden }) => (hidden ? "隐藏" : "显示")
     },
     { label: "操作", fixed: "right", width: 220, slot: "operation" }
-  ];
+  ]);
 
   async function load() {
     loading.value = true;
@@ -128,6 +135,7 @@ export function useMenu() {
 
   return {
     form,
+    isMobile,
     loading,
     columns,
     dataList,

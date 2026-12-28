@@ -3,7 +3,12 @@ import { message } from "@/utils/message";
 import { createDept, deleteDept, deptsTree, updateDept } from "@/api/admin";
 import { usePublicHooks } from "../../hooks";
 import type { FormItemProps } from "./types";
-import { notifyError, omitTreeNode, openEditor } from "../../hooks";
+import {
+  notifyError,
+  omitTreeNode,
+  openEditor,
+  useMobileColumns
+} from "../../hooks";
 import { reactive, ref, onMounted } from "vue";
 
 export function useDept() {
@@ -17,9 +22,9 @@ export function useDept() {
   const loading = ref(true);
   const { tagStyle } = usePublicHooks();
 
-  const columns: TableColumnList = [
+  const { isMobile, columns } = useMobileColumns([
     { label: "部门名称", prop: "name", align: "left", minWidth: 180 },
-    { label: "排序", prop: "sort", minWidth: 70 },
+    { label: "排序", prop: "sort", minWidth: 70, hideOnMobile: true },
     {
       label: "状态",
       prop: "status",
@@ -30,9 +35,9 @@ export function useDept() {
         </el-tag>
       )
     },
-    { label: "备注", prop: "remark", minWidth: 200 },
+    { label: "备注", prop: "remark", minWidth: 200, hideOnMobile: true },
     { label: "操作", fixed: "right", width: 220, slot: "operation" }
-  ];
+  ]);
 
   function filterDept(nodes: any[] = []) {
     const name = form.name.trim();
@@ -131,6 +136,7 @@ export function useDept() {
 
   return {
     form,
+    isMobile,
     loading,
     columns,
     dataList,

@@ -11,9 +11,11 @@ import {
 import { usePublicHooks } from "../../hooks";
 import type { FormItemProps } from "./types";
 import {
+  bindMobilePagination,
   createPagination,
   notifyError,
-  openEditor
+  openEditor,
+  useMobileColumns
 } from "../../hooks";
 import { reactive, ref, onMounted } from "vue";
 
@@ -28,14 +30,14 @@ export function useApi() {
   const permissionOptions = ref([]);
   const { tagStyle } = usePublicHooks();
   const pagination = createPagination();
-
-  const columns: TableColumnList = [
+  const { isMobile, columns } = useMobileColumns([
     { label: "方法", prop: "method", minWidth: 90 },
     { label: "路径", prop: "pathPattern", minWidth: 220 },
     { label: "名称", prop: "name", minWidth: 160 },
     {
       label: "权限",
       minWidth: 160,
+      hideOnMobile: true,
       formatter: ({ permission }) => permission?.name || ""
     },
     {
@@ -49,7 +51,8 @@ export function useApi() {
       )
     },
     { label: "操作", fixed: "right", width: 160, slot: "operation" }
-  ];
+  ]);
+  bindMobilePagination(pagination, isMobile);
 
   async function load() {
     loading.value = true;
@@ -152,6 +155,7 @@ export function useApi() {
 
   return {
     form,
+    isMobile,
     loading,
     load,
     columns,

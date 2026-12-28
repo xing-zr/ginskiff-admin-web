@@ -9,9 +9,11 @@ import {
 import { usePublicHooks } from "../../hooks";
 import type { FormItemProps } from "./types";
 import {
+  bindMobilePagination,
   createPagination,
   notifyError,
-  openEditor
+  openEditor,
+  useMobileColumns
 } from "../../hooks";
 import { reactive, ref, onMounted } from "vue";
 
@@ -26,18 +28,17 @@ export function usePermission() {
   const loading = ref(true);
   const { tagStyle } = usePublicHooks();
   const pagination = createPagination();
-
-  const columns: TableColumnList = [
+  const { isMobile, columns } = useMobileColumns([
     { label: "权限名称", prop: "name", minWidth: 140 },
     { label: "权限标识", prop: "code", minWidth: 180 },
-    { label: "模块", prop: "module", minWidth: 120 },
+    { label: "模块", prop: "module", minWidth: 120, hideOnMobile: true },
     {
       label: "类型",
       prop: "permType",
       minWidth: 80,
       formatter: ({ permType }) => permTypeText[permType] || ""
     },
-    { label: "排序", prop: "sort", minWidth: 70 },
+    { label: "排序", prop: "sort", minWidth: 70, hideOnMobile: true },
     {
       label: "状态",
       prop: "status",
@@ -49,7 +50,8 @@ export function usePermission() {
       )
     },
     { label: "操作", fixed: "right", width: 160, slot: "operation" }
-  ];
+  ]);
+  bindMobilePagination(pagination, isMobile);
 
   async function load() {
     loading.value = true;
@@ -138,6 +140,7 @@ export function usePermission() {
 
   return {
     form,
+    isMobile,
     loading,
     load,
     columns,

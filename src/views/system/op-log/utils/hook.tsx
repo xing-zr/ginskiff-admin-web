@@ -1,5 +1,11 @@
 import { fetchOpLogs } from "@/api/admin";
-import { createPagination, formatTime, notifyError } from "../../hooks";
+import {
+  bindMobilePagination,
+  createPagination,
+  formatTime,
+  notifyError,
+  useMobileColumns
+} from "../../hooks";
 import { reactive, ref, onMounted } from "vue";
 
 export function useOpLog() {
@@ -9,26 +15,27 @@ export function useOpLog() {
   const dataList = ref([]);
   const loading = ref(true);
   const pagination = createPagination();
-
-  const columns: TableColumnList = [
+  const { isMobile, columns } = useMobileColumns([
     { label: "用户", prop: "username", minWidth: 120 },
-    { label: "方法", prop: "method", minWidth: 90 },
+    { label: "方法", prop: "method", minWidth: 90, hideOnMobile: true },
     { label: "路径", prop: "path", minWidth: 220 },
     { label: "状态", prop: "statusCode", minWidth: 80 },
     {
       label: "耗时",
       prop: "latencyMs",
       minWidth: 90,
+      hideOnMobile: true,
       formatter: ({ latencyMs }) => `${latencyMs ?? 0} ms`
     },
-    { label: "IP", prop: "ip", minWidth: 140 },
+    { label: "IP", prop: "ip", minWidth: 140, hideOnMobile: true },
     {
       label: "时间",
       prop: "createdAt",
       minWidth: 160,
       formatter: ({ createdAt }) => formatTime(createdAt)
     }
-  ];
+  ]);
+  bindMobilePagination(pagination, isMobile);
 
   async function load() {
     loading.value = true;
@@ -72,6 +79,7 @@ export function useOpLog() {
 
   return {
     form,
+    isMobile,
     loading,
     load,
     columns,

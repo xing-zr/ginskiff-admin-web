@@ -7,7 +7,8 @@ import {
   computed,
   nextTick,
   defineComponent,
-  getCurrentInstance
+  getCurrentInstance,
+  watch
 } from "vue";
 import {
   delay,
@@ -70,6 +71,24 @@ export default defineComponent({
     let checkColumnList = getKeyList(cloneDeep(props?.columns), "label");
     const checkedColumns = ref(getKeyList(cloneDeep(filterColumns), "label"));
     const dynamicColumns = ref(cloneDeep(props?.columns));
+
+    watch(
+      () => props.columns,
+      cols => {
+        const cloned = cloneDeep(cols);
+        dynamicColumns.value = cloned;
+        const visible = cloned.filter(column =>
+          isBoolean(column?.hide)
+            ? !column.hide
+            : !(isFunction(column?.hide) && column?.hide())
+        );
+        checkColumnList = getKeyList(cloneDeep(cols), "label");
+        checkedColumns.value = getKeyList(cloneDeep(visible), "label");
+        checkAll.value = true;
+        isIndeterminate.value = false;
+      },
+      { deep: true }
+    );
 
     const getDropdownItemStyle = computed(() => {
       return s => {

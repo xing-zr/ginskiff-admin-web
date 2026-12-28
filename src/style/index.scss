@@ -35,3 +35,32 @@
 .html-weakness {
   filter: invert(80%);
 }
+
+/* 系统页小屏：搜索条铺满、表格可横滑、分页换行 */
+@media screen and (width <= 760px) {
+  .search-form {
+    .el-form-item {
+      width: 100%;
+      margin-right: 0;
+    }
+
+    .el-form-item__content {
+      flex: 1;
+    }
+
+    .el-input,
+    .el-select {
+      width: 100%;
+    }
+  }
+
+  .el-table {
+    width: 100%;
+  }
+
+  .el-pagination {
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 8px;
+  }
+}

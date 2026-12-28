@@ -18,6 +18,7 @@ const tableRef = ref();
 
 const {
   form,
+  isMobile,
   loading,
   columns,
   dataList,
@@ -37,16 +38,16 @@ function onFullscreen() {
   <div class="main">
     <el-form
       ref="formRef"
-      :inline="true"
+      :inline="!isMobile"
       :model="form"
-      class="search-form bg-bg_color w-full pl-8 pt-3 overflow-auto"
+      class="search-form bg-bg_color w-full pl-8 max-sm:px-4 pt-3 overflow-auto"
     >
       <el-form-item label="部门名称：" prop="name">
         <el-input
           v-model="form.name"
           placeholder="请输入部门名称"
           clearable
-          class="w-[180px]!"
+          class="w-[180px]! max-sm:w-full!"
           @keyup.enter="onSearch"
         />
       </el-form-item>
@@ -55,7 +56,7 @@ function onFullscreen() {
           v-model="form.status"
           placeholder="请选择状态"
           clearable
-          class="w-[180px]!"
+          class="w-[180px]! max-sm:w-full!"
         >
           <el-option label="启用" :value="1" />
           <el-option label="停用" :value="0" />

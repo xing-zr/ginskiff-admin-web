@@ -12,10 +12,12 @@ import {
 import { usePublicHooks } from "../../hooks";
 import type { FormItemProps } from "./types";
 import {
+  bindMobilePagination,
   createPagination,
   formatTime,
   notifyError,
-  openEditor
+  openEditor,
+  useMobileColumns
 } from "../../hooks";
 import { reactive, ref, onMounted } from "vue";
 
@@ -48,11 +50,10 @@ export function useRole() {
   const menuOptions = ref([]);
   const { tagStyle } = usePublicHooks();
   const pagination = createPagination();
-
-  const columns: TableColumnList = [
+  const { isMobile, columns } = useMobileColumns([
     { label: "角色名称", prop: "name", minWidth: 140 },
     { label: "角色标识", prop: "code", minWidth: 140 },
-    { label: "备注", prop: "remark", minWidth: 180 },
+    { label: "备注", prop: "remark", minWidth: 180, hideOnMobile: true },
     {
       label: "状态",
       prop: "status",
@@ -67,10 +68,12 @@ export function useRole() {
       label: "创建时间",
       prop: "createdAt",
       minWidth: 160,
+      hideOnMobile: true,
       formatter: ({ createdAt }) => formatTime(createdAt)
     },
     { label: "操作", fixed: "right", width: 160, slot: "operation" }
-  ];
+  ]);
+  bindMobilePagination(pagination, isMobile);
 
   async function load() {
     loading.value = true;
@@ -115,8 +118,10 @@ export function useRole() {
       const current: any = row?.id ? await getRole(row.id) : row;
       const menuIds = (current?.menus || []).map((item: any) => item.id);
       const permissionIds = (current?.permissions || []).map((item: any) => item.id);
-      const codes = new Set(
-        (current?.permissions || []).map((item: any) => item.code).filter(Boolean)
+      const codes = new Set<string>(
+        (current?.permissions || [])
+          .map((item: any) => item.code)
+          .filter((code): code is string => Boolean(code))
       );
       openEditor({
         title: `${title}角色`,
@@ -181,6 +186,7 @@ export function useRole() {
 
   return {
     form,
+    isMobile,
     loading,
     load,
     columns,

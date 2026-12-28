@@ -18,6 +18,7 @@ const tableRef = ref();
 
 const {
   form,
+  isMobile,
   loading,
   columns,
   dataList,
@@ -36,16 +37,16 @@ function onFullscreen() {
   <div class="main">
     <el-form
       ref="formRef"
-      :inline="true"
+      :inline="!isMobile"
       :model="form"
-      class="search-form bg-bg_color w-full pl-8 pt-3 overflow-auto"
+      class="search-form bg-bg_color w-full pl-8 max-sm:px-4 pt-3 overflow-auto"
     >
       <el-form-item label="菜单名称：" prop="name">
         <el-input
           v-model="form.name"
           placeholder="请输入菜单名称"
           clearable
-          class="w-[180px]!"
+          class="w-[180px]! max-sm:w-full!"
           @keyup.enter="onSearch"
         />
       </el-form-item>

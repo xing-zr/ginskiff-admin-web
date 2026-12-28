@@ -12,10 +12,12 @@ import {
 import { usePublicHooks } from "../../hooks";
 import type { FormItemProps } from "./types";
 import {
+  bindMobilePagination,
   createPagination,
   formatTime,
   notifyError,
-  openEditor
+  openEditor,
+  useMobileColumns
 } from "../../hooks";
 import { reactive, ref, onMounted } from "vue";
 
@@ -30,18 +32,19 @@ export function useUser() {
   const roleOptions = ref([]);
   const { tagStyle } = usePublicHooks();
   const pagination = createPagination();
-
-  const columns: TableColumnList = [
+  const { isMobile, columns } = useMobileColumns([
     { label: "用户名", prop: "username", minWidth: 120 },
     { label: "昵称", prop: "nickname", minWidth: 120 },
     {
       label: "部门",
       minWidth: 120,
+      hideOnMobile: true,
       formatter: ({ dept }) => dept?.name || ""
     },
     {
       label: "角色",
       minWidth: 160,
+      hideOnMobile: true,
       formatter: ({ roles }) =>
         (roles || []).map(role => role.name).join("、")
     },
@@ -59,10 +62,12 @@ export function useUser() {
       label: "创建时间",
       prop: "createdAt",
       minWidth: 160,
+      hideOnMobile: true,
       formatter: ({ createdAt }) => formatTime(createdAt)
     },
     { label: "操作", fixed: "right", width: 160, slot: "operation" }
-  ];
+  ]);
+  bindMobilePagination(pagination, isMobile);
 
   async function load() {
     loading.value = true;
@@ -167,6 +172,7 @@ export function useUser() {
 
   return {
     form,
+    isMobile,
     loading,
     load,
     columns,

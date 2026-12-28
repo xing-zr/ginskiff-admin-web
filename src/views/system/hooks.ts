@@ -1,9 +1,58 @@
 import dayjs from "dayjs";
-import { computed, h, reactive, type Component, type Ref } from "vue";
+import {
+  computed,
+  h,
+  reactive,
+  watch,
+  type Component,
+  type Ref
+} from "vue";
 import { useDark, deviceDetection } from "@pureadmin/utils";
 import type { PaginationProps } from "@pureadmin/table";
 import { addDialog } from "@/components/ReDialog";
 import { message } from "@/utils/message";
+import { useAppStoreHook } from "@/store/modules/app";
+
+export type MobileTableColumn = TableColumnList[number] & {
+  hideOnMobile?: boolean;
+};
+
+export function useMobile() {
+  const appStore = useAppStoreHook();
+  return computed(() => appStore.device === "mobile");
+}
+
+/** 手机上取消固定列，并按 hideOnMobile 隐藏次要列 */
+export function useMobileColumns(columns: MobileTableColumn[]) {
+  const isMobile = useMobile();
+  const adapted = computed<TableColumnList>(() =>
+    columns.map(column => {
+      const { hideOnMobile, ...rest } = column;
+      return {
+        ...rest,
+        hide: Boolean(rest.hide) || (isMobile.value && Boolean(hideOnMobile)),
+        fixed: isMobile.value ? undefined : rest.fixed
+      };
+    })
+  );
+  return { isMobile, columns: adapted };
+}
+
+export function bindMobilePagination(
+  pagination: PaginationProps,
+  isMobile: Ref<boolean>
+) {
+  watch(
+    isMobile,
+    mobile => {
+      pagination.layout = mobile
+        ? "prev, pager, next"
+        : "total, sizes, prev, pager, next";
+      pagination.align = mobile ? "center" : "right";
+    },
+    { immediate: true }
+  );
+}
 
 export function usePublicHooks() {
   const { isDark } = useDark();
